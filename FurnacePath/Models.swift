@@ -52,7 +52,11 @@ struct Coach: Decodable { let text: String; let top_misconception: String }
 struct TutorReview: Decodable { let question_json: String; let reasoning: String?; let verdict: String?; let feedback: String? }
 struct RoundAnswer: Encodable {
     let questionId: String; let correct: Bool; let givenAnswer: Double; let reasoning: String?; let confidence: String?
-    let grade: String? = nil
+    let grade: String?
+    init(questionId: String, correct: Bool, givenAnswer: Double, reasoning: String?, confidence: String?, grade: String? = nil) {
+        self.questionId = questionId; self.correct = correct; self.givenAnswer = givenAnswer
+        self.reasoning = reasoning; self.confidence = confidence; self.grade = grade
+    }
 }
 struct RoundPayload: Encodable { let mode: String; let answers: [RoundAnswer]; let xpEarned: Int }
 struct SaveResult: Decodable { let ok: Bool; let xp: Int; let streak: Int }
