@@ -37,7 +37,7 @@ struct LessonView: View {
                             if saving { ProgressView("Saving round…") }
                             if let error { Text(error).font(.subheadline); Button("Retry save") { Task { await save() } }.disabled(saving) }
                         }
-                    }.padding(.horizontal, 20).padding(.bottom, checked ? 240 : 100)
+                    }.padding(.horizontal, 20).padding(.bottom, checked ? (round.mode == "review" ? 320 : 240) : 100)
                 }
                 .background(Color.paper)
 
@@ -287,19 +287,47 @@ struct LessonView: View {
             }
             Text(q.explanation).font(.subheadline).foregroundStyle(Color.ink.opacity(0.8))
 
-            Button {
-                advance(q)
-            } label: {
-                Text(isLast ? "See results" : "Continue")
-                    .font(.system(size: 17, weight: .semibold)).foregroundStyle(.white)
-                    .frame(maxWidth: .infinity).padding(.vertical, 16)
-                    .background(isCorrect ? Color.successGreen : Color.orangeAccent, in: RoundedRectangle(cornerRadius: 16))
+            if round.mode == "review" {
+                gradeButtons(q, isCorrect: isCorrect)
+            } else {
+                Button {
+                    advance(q)
+                } label: {
+                    Text(isLast ? "See results" : "Continue")
+                        .font(.system(size: 17, weight: .semibold)).foregroundStyle(.white)
+                        .frame(maxWidth: .infinity).padding(.vertical, 16)
+                        .background(isCorrect ? Color.successGreen : Color.orangeAccent, in: RoundedRectangle(cornerRadius: 16))
+                }
             }
         }
         .padding(20).padding(.bottom, 8)
         .background((isCorrect ? Color.greenTint : Color.danger.opacity(0.08)), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .padding(.horizontal, 12)
         .padding(.bottom, 8)
+    }
+
+    // MARK: - SRS grade buttons (Review mode)
+
+    func gradeButtons(_ q: Question, isCorrect: Bool) -> some View {
+        let suggested = isCorrect ? "good" : "again"
+        let grades: [(String, String)] = [("again", "Again"), ("hard", "Hard"), ("good", "Good"), ("easy", "Easy")]
+        return VStack(alignment: .leading, spacing: 8) {
+            Text("HOW WELL DID YOU KNOW IT?").font(.system(size: 11, weight: .bold)).tracking(1.0).foregroundStyle(Color.ink.opacity(0.55))
+            HStack(spacing: 8) {
+                ForEach(grades, id: \.0) { grade, label in
+                    Button {
+                        advance(q, grade: grade)
+                    } label: {
+                        Text(label)
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(grade == suggested ? .white : Color.ink)
+                            .frame(maxWidth: .infinity).padding(.vertical, 13)
+                            .background(grade == suggested ? Color.orangeAccent : .white, in: RoundedRectangle(cornerRadius: 16))
+                            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(grade == suggested ? Color.orangeAccent : Color.lineBorder))
+                    }.buttonStyle(.plain)
+                }
+            }
+        }
     }
 
     // MARK: - Results view
@@ -344,7 +372,7 @@ struct LessonView: View {
 
     // MARK: - Logic
 
-    func advance(_ q: Question) {
+    func advance(_ q: Question, grade: String? = nil) {
         let value: Double
         if q.type == "mc" { value = Double(selected ?? -1) }
         else { value = Double(numeric) ?? -999 }
@@ -352,7 +380,8 @@ struct LessonView: View {
         answers.append(RoundAnswer(
             questionId: q.id, correct: q.isCorrect(value), givenAnswer: value,
             reasoning: reasoning.isEmpty ? nil : String(reasoning.prefix(4000)),
-            confidence: confidence.isEmpty ? nil : confidence))
+            confidence: confidence.isEmpty ? nil : confidence,
+            grade: grade))
 
         index += 1; selected = nil; checked = false; numeric = ""; reasoning = ""; confidence = ""
         if index == round.questions.count { Task { await save() } }

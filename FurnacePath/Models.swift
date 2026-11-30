@@ -26,16 +26,33 @@ struct Question: Decodable, Identifiable {
 }
 struct ProgressState: Decodable {
     let xp: Int; let streak: Int; let currentUnit: Int; let reviewDueCount: Int
+    let reviewNewCount: Int; let reviewTodayCount: Int
     let units: [UnitProgress]; let categoryStats: [String: CategoryStat]
+    enum CodingKeys: String, CodingKey { case xp, streak, currentUnit, reviewDueCount, reviewNewCount, reviewTodayCount, units, categoryStats }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        xp = try c.decode(Int.self, forKey: .xp)
+        streak = try c.decode(Int.self, forKey: .streak)
+        currentUnit = try c.decode(Int.self, forKey: .currentUnit)
+        reviewDueCount = try c.decode(Int.self, forKey: .reviewDueCount)
+        reviewNewCount = try c.decodeIfPresent(Int.self, forKey: .reviewNewCount) ?? 0
+        reviewTodayCount = try c.decodeIfPresent(Int.self, forKey: .reviewTodayCount) ?? reviewDueCount
+        units = try c.decode([UnitProgress].self, forKey: .units)
+        categoryStats = try c.decode([String: CategoryStat].self, forKey: .categoryStats)
+    }
 }
 struct UnitProgress: Decodable { let unitId: Int; let lessonsCompleted: Int }
 struct CategoryStat: Decodable { let total: Int; let correct: Int; let pct: Int }
-struct ReviewItem: Decodable { let question_id: String; let times_missed: Int }
+struct ReviewItem: Decodable {
+    let question_id: String; let times_missed: Int
+    let is_new: Bool?; let due_date: String?; let interval_days: Int?; let ease: Double?; let reps: Int?
+}
 struct Tutor: Decodable { let pending: Int; let coach: Coach?; let reviews: [TutorReview] }
 struct Coach: Decodable { let text: String; let top_misconception: String }
 struct TutorReview: Decodable { let question_json: String; let reasoning: String?; let verdict: String?; let feedback: String? }
 struct RoundAnswer: Encodable {
     let questionId: String; let correct: Bool; let givenAnswer: Double; let reasoning: String?; let confidence: String?
+    let grade: String? = nil
 }
 struct RoundPayload: Encodable { let mode: String; let answers: [RoundAnswer]; let xpEarned: Int }
 struct SaveResult: Decodable { let ok: Bool; let xp: Int; let streak: Int }

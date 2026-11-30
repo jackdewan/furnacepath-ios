@@ -68,7 +68,7 @@ struct RootView: View {
                         .tabItem { Label("Mastery", systemImage: "chart.bar") }.tag(3)
                 }
                 .toolbar(.hidden, for: .tabBar)
-                .safeAreaInset(edge: .bottom) { InstrumentTabBar(selection: $tab) }
+                .safeAreaInset(edge: .bottom) { InstrumentTabBar(selection: $tab, reviewDue: state.reviewTodayCount) }
             } else if store.loading { ProgressView("Loading your progress…").frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.paper) }
             else {
                 VStack(spacing: 20) {
@@ -360,7 +360,7 @@ struct RootView: View {
     @ViewBuilder func reviewContent(_ state: ProgressState) -> some View {
         if let queue = store.queue {
             HStack {
-                Text(queue.isEmpty ? "All caught up!" : "\(queue.count) cards due today").font(.headline)
+                Text(queue.isEmpty ? "All caught up!" : "Due today: \(state.reviewTodayCount)").font(.headline)
                 Spacer()
             }
             if !queue.isEmpty {
@@ -375,7 +375,7 @@ struct RootView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(q.category).font(.system(size: 11, weight: .bold)).tracking(1.0).foregroundStyle(Color.ink.opacity(0.4))
                         Text(q.prompt).font(.subheadline)
-                        Text("Missed \(item.times_missed) times · Due today").font(.caption).foregroundStyle(Color.ink.opacity(0.55))
+                        Text(item.is_new == true ? "New card" : "Missed \(item.times_missed) times · Due today").font(.caption).foregroundStyle(Color.ink.opacity(0.55))
                     }.instrumentCard()
                 }
             }
@@ -528,6 +528,7 @@ extension View {
 
 struct InstrumentTabBar: View {
     @Binding var selection: Int
+    var reviewDue: Int = 0
     let tabs = [("Path", "point.topleft.down.to.point.bottomright.curvepath"),
                 ("Drills", "bolt"), ("Review", "arrow.clockwise"), ("Mastery", "chart.bar")]
     var body: some View {
@@ -537,6 +538,15 @@ struct InstrumentTabBar: View {
                     VStack(spacing: 3) {
                         Image(systemName: tabs[index].1).font(.system(size: 20))
                             .foregroundStyle(selection == index ? Color.orangeAccent : Color.ink.opacity(0.4))
+                            .overlay(alignment: .topTrailing) {
+                                if index == 2 && reviewDue > 0 {
+                                    Text("\(reviewDue)")
+                                        .font(.system(size: 10, weight: .bold)).foregroundStyle(.white)
+                                        .padding(.horizontal, 5).padding(.vertical, 1)
+                                        .background(Color.orangeAccent, in: Capsule())
+                                        .offset(x: 12, y: -7)
+                                }
+                            }
                         Text(tabs[index].0).font(.system(size: 10.5, weight: .semibold)).tracking(0.1)
                             .foregroundStyle(selection == index ? Color.ink : Color.ink.opacity(0.4))
                     }.frame(maxWidth: .infinity).frame(height: 54)
